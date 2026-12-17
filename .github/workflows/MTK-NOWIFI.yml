@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MIT
+# 基于 VIKINGYFY/OpenWRT-CI 裁剪：只编译联发科 MT7986 无 WIFI 固件（supergateway s20l/s20m/s20p + zyxel ex5700）
+
+name: MTK-NOWIFI
+
+on:
+  # 手动编译
+  workflow_dispatch:
+    inputs:
+      PACKAGE:
+        description: '临时追加插件包（.config 片段），多个请用换行符分隔'
+        required: false
+        type: string
+      TEST:
+        description: '只输出配置文件，不编译固件'
+        default: false
+        required: false
+        type: boolean
+  # 推送 tag 时也编译一次
+  push:
+    tags:
+      - 'v*'
+
+permissions: write-all
+
+jobs:
+  config:
+    name: ${{matrix.CONFIG}}
+    strategy:
+      fail-fast: false
+      matrix:
+        CONFIG: [MEDIATEK-WIFI-NO]
+        SOURCE: [VIKINGYFY/immortalwrt]
+        BRANCH: [owrt]
+
+    uses: ./.github/workflows/WRT-CORE.yml
+    with:
+      WRT_CONFIG: ${{matrix.CONFIG}}
+      WRT_THEME: vantage
+      WRT_NAME: OWRT
+      WRT_SSID: OWRT
+      WRT_WORD: 12345678
+      WRT_IP: 192.168.10.1
+      WRT_PW: 无
+      WRT_REPO: https://github.com/${{matrix.SOURCE}}.git
+      WRT_BRANCH: ${{matrix.BRANCH}}
+      WRT_SOURCE: ${{matrix.SOURCE}}
+      WRT_PACKAGE: ${{inputs.PACKAGE}}
+      WRT_TEST: ${{inputs.TEST || false}}
