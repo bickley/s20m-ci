@@ -1,18 +1,22 @@
-# MTK-WIFI-NO 固件云编译（supergateway s20m）
+# MTK 固件云编译（supergateway s20l/s20m/s20p + zyxel ex5700，带/不带 WIFI 两条线）
 
-基于 [VIKINGYFY/OpenWRT-CI](https://github.com/VIKINGYFY/OpenWRT-CI)（MIT）裁剪，只保留联发科 MT7986 无 WIFI（NOWIFI）这一条线，源码用 `VIKINGYFY/immortalwrt` 的 `owrt` 分支——也就是你现在这台 S20M 上跑的那套源码，因为 `supergateway_s20l/s20m/s20p` 这些设备只存在于这个分支，官方 ImmortalWrt 25.12.2 里没有。
+基于 [VIKINGYFY/OpenWRT-CI](https://github.com/VIKINGYFY/OpenWRT-CI)（MIT）裁剪，只保留联发科 MT7986 这一平台，分成 **不带 WIFI（MEDIATEK-WIFI-NO）** 和 **带 WIFI（MEDIATEK-WIFI-YES）** 两套配置，源码用 `VIKINGYFY/immortalwrt` 的 `owrt` 分支——也就是你现在这台 S20M 上跑的那套源码，因为 `supergateway_s20l/s20m/s20p` 这些设备只存在于这个分支，官方 ImmortalWrt 25.12.2 里没有。
 
 产物文件名规则：`设备名-源码所有者-分支-WIFI标记-时间.扩展名`，即
 
 ```
 mediatek-filogic-supergateway_s20m-squashfs-sysupgrade-VIKINGYFY-owrt-WIFI-NO-<时间>.bin
+mediatek-filogic-supergateway_s20m-squashfs-sysupgrade-VIKINGYFY-owrt-WIFI-YES-<时间>.bin
 ```
+
+`WIFI-NO` / `WIFI-YES` 由配置文件名里的后缀决定，两套配置只有无线驱动这一处差异。
 
 ## 相对原仓库改了什么
 
 | 改动 | 说明 |
 |---|---|
-| 只编 WIFI-NO | `MTK-NOWIFI` 工作流里 matrix 只留 `MEDIATEK-WIFI-NO`，省掉 WIFI-YES 那一轮 |
+| 两条线分开 | `MTK-NOWIFI` 工作流编 `MEDIATEK-WIFI-NO`（负包剔除 mt76 驱动）；新增 `MTK-WIFI-YES` 工作流编 `MEDIATEK-WIFI-YES`（保留设备默认无线驱动）。分开是为了让手动触发一次只编一个变体，不用等另一条 |
+| 设备表 | 两套配置都只留 `supergateway_s20l/s20m/s20p` 和 `zyxel_ex5700-telenor` 四个设备 |
 | 内核打开 BTF | `Config/MEDIATEK-WIFI-NO.txt` 末尾加了 `CONFIG_KERNEL_DEBUG_INFO(_BTF)` 等四行，编出来的内核才有 `/sys/kernel/btf/vmlinux` |
 | 编译机加 dwarves | `WRT-CORE.yml` 的 apt 依赖里补了 `dwarves`（提供 pahole），否则生成 BTF 会失败 |
 | 编译后校验 BTF | 新增 “Verify Kernel BTF” 步骤，日志里会打印内核 `.config` 的 `CONFIG_DEBUG_INFO*` 以及 vmlinux 有没有 `.BTF` 段 |
@@ -26,7 +30,7 @@ mediatek-filogic-supergateway_s20m-squashfs-sysupgrade-VIKINGYFY-owrt-WIFI-NO-<�
 
 1. 在 GitHub 新建一个空仓库（私有仓库的 Actions 有免费额度限制，公开仓库更省事）。
 2. 把本目录下所有文件（含 `.github`、`Config`、`Scripts`）推到仓库根目录。
-3. 进仓库 → **Actions** → 左侧 **MTK-NOWIFI** → **Run workflow**。
+3. 进仓库 → **Actions** → 左侧选 **MTK-NOWIFI**（无路由驱动）或 **MTK-WIFI-YES**（带无线驱动）→ **Run workflow**。
    - 勾 `TEST` 只输出配置文件、不编固件，可以先用它验证配置能不能解析。
    - `PACKAGE` 可临时追加 `.config` 片段（换行分隔），比如加自己想要的插件。
 4. 首次没缓存约 2–4 小时；之后命中 `staging_dir` 缓存会快不少。
@@ -38,6 +42,8 @@ mediatek-filogic-supergateway_s20m-squashfs-sysupgrade-VIKINGYFY-owrt-WIFI-NO-<�
 - 先备份：`sysupgrade -b /tmp/backup-$(date +%F).tar.gz`，再用 scp 拿出来。
 - 从快照版换到这次编的版本，建议先 `sysupgrade -n`（不保留配置）跑通，确认正常再恢复配置；内核换代时保留旧配置容易残留旧默认值。
 - 这次用负包剔掉了 wifi 驱动，机器上不会再有无线射频，LuCI 里 wifi 相关菜单可能还在但为空，属正常。
+- **WIFI-YES 与 WIFI-NO 的区别只有一个**：`MEDIATEK-WIFI-YES` 保留设备默认的 mt76 驱动（固件里带无线，默认 SSID `OWRT`、密码 `12345678`），`MEDIATEK-WIFI-NO` 用负包把 `kmod-mt76*`、`mt7986-wo-firmware` 全剔掉（无射频，跑得更省资源）。刷错版本不会变砖，最多是无线起不来或菜单空缺。
+- 机器本身没有无线硬件（比如只有有线的 S20M 版本）就刷 WIFI-NO；要开热点就刷 WIFI-YES。
 
 ## 刷完之后
 
