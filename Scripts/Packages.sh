@@ -139,3 +139,14 @@ UPDATE_VERSION() {
 if [ -f "$GITHUB_WORKSPACE/Scripts/PRIVATE.sh" ]; then
 	source "$GITHUB_WORKSPACE/Scripts/PRIVATE.sh"
 fi
+
+#整合仓库内自带的自定义包（例如 Packages/honk 的 honk 预编译包）
+if [ -d "$GITHUB_WORKSPACE/Packages" ]; then
+	for PKG_DIR in "$GITHUB_WORKSPACE"/Packages/*/; do
+		[ -d "$PKG_DIR" ] || continue
+		PKG_ENTRY=$(basename "$PKG_DIR")
+		rm -rf "./package/$PKG_ENTRY"
+		cp -rf "$PKG_DIR" "./package/$PKG_ENTRY"
+		echo "Custom package integrated: $PKG_ENTRY"
+	done
+fi

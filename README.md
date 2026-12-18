@@ -17,6 +17,9 @@ mediatek-filogic-supergateway_s20m-squashfs-sysupgrade-VIKINGYFY-owrt-WIFI-NO-<�
 | 编译机加 dwarves | `WRT-CORE.yml` 的 apt 依赖里补了 `dwarves`（提供 pahole），否则生成 BTF 会失败 |
 | 编译后校验 BTF | 新增 “Verify Kernel BTF” 步骤，日志里会打印内核 `.config` 的 `CONFIG_DEBUG_INFO*` 以及 vmlinux 有没有 `.BTF` 段 |
 | 内置 lucky / rtp2httpd | 配置里加了 `lucky`、`luci-app-lucky`、`rtp2httpd`、`luci-app-rtp2httpd`，`Scripts/Packages.sh` 增加 `sirpdboy/luci-app-lucky` 源 |
+| 内置 Docker | 加了 `dockerd`、`containerd`、`runc`、`docker`、`docker-compose`、`luci-app-dockerman`（含中文包）以及 `kmod-veth`、`kmod-nf-ipvs`、`kmod-br-netfilter`、`kmod-ipt-physdev` 等依赖，刷完「服务 → Docker」就能用 |
+| 内置 WireGuard | 加了 `kmod-wireguard`、`wireguard-tools`、`luci-proto-wireguard`，刷完「网络 → 接口」直接能建 WireGuard 接口（客户端/服务端都在），不用再手工装包，也不用碰 `network restart` |
+| 内置 honk | 新增 `Packages/honk/`：上游官方 release 的静态 `honk-core`（0.1.0-beta.7，aarch64 musl）＋官方 init 脚本、uci 配置、默认 `config.dae`、doona 面板前端，编出 `honk` 与 `luci-app-honk` 两个包；`Scripts/Packages.sh` 会自动把 `Packages/*` 并进 `./package` |
 | 触发方式 | 只保留手动 `workflow_dispatch` 和打 tag 触发，去掉了 `Auto-Clean` 依赖链 |
 
 ## 怎么用
@@ -50,17 +53,22 @@ mediatek-filogic-supergateway_s20m-squashfs-sysupgrade-VIKINGYFY-owrt-WIFI-NO-<�
    echo 'CONFIG_DEBUG_INFO_BTF=y' >> target/linux/mediatek/filogic/config-6.12
    ```
 
-2. honk 可以这样装：
+2. honk 已内置（`honk` + `luci-app-honk`），不用再配 daeuniverse 软件源。开机自启，`/etc/honk/config.dae` 是官方最小配置（全部 `direct`，不带任何节点/订阅）。用法：
+
+   - 面板两条路：LuCI 里「服务 → Honk」；或者直接开 `http://192.168.10.1:9527/`（首次访问创建管理员）。两条关的是同一个 honk-core 实例。
+   - 代理配置要自己填：把订阅（`subscription { ... }`）或节点（`node { ... }`）写进 `/etc/honk/config.dae`，`lan_interface` 保持 `br-lan`。
+   - **注意 `config_write`**：默认配置里是 `true`，honk 退出时会把内存里的配置回写 `config.dae`，内联节点和订阅段容易被清掉（现象是重启后只剩两个节点、DNS 报 `no leaf node is available`）。要长期稳定就把 `global { config_write: false }` 写死，改配置只走文件。
+
+3. lucky、rtp2httpd、Docker 都已内置，LuCI「服务」里直接有入口（Docker 面板是中文的 dockerman）；WireGuard 的入口在「网络 → 接口 → 添加新接口 → 协议选 WireGuard」。
+
+4. Docker 默认数据目录在 `/opt/docker`（overlay，1.9G 左右），镜像多了会紧张。S20M 上有 114G 的 `/mnt/data`，建议指过去：
 
    ```sh
-   wget -O /etc/apk/keys/daeuniverse.pem https://openwrt.daeuniverse.org/public-key.pem
-   echo '@daeuniverse https://openwrt.daeuniverse.org/25.12/packages/aarch64_cortex-a53/packages.adb' > /etc/apk/repositories.d/daeuniverse.list
-   apk update && apk add honk@daeuniverse luci-app-honk@daeuniverse
+   mkdir -p /mnt/data/docker
+   uci set dockerd.globals.data_root='/mnt/data/docker'
+   uci commit dockerd
+   /etc/init.d/dockerd restart
    ```
-
-   再把之前留的 `config.dae` 放回 `/etc/honk/`（`lan_interface` 保持 `br-lan`），启用即可。
-
-3. lucky、rtp2httpd 已内置，LuCI 的“服务”里直接有入口。
 
 ## 注意
 
