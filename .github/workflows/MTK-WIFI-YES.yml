@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# 基于 VIKINGYFY/OpenWRT-CI 裁剪：只编译联发科 MT7986 带 WIFI 固件（supergateway s20l/s20m/s20p + zyxel ex5700）
+# 基于 VIKINGYFY/OpenWRT-CI 裁剪：只编译联发科 MT7986 带 WIFI 固件（supergateway s20l/s20p）
 
 name: MTK-WIFI-YES
 

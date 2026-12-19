@@ -33,6 +33,8 @@
 1. 在 GitHub 新建一个空仓库（私有仓库的 Actions 有免费额度限制，公开仓库更省事）。
 2. 把本目录下所有文件（含 `.github`、`Config`、`Scripts`）推到仓库根目录。
 3. 进仓库 → **Actions** → 左侧选 **MTK-NOWIFI**（s20l/s20m/s20p，无无线驱动）或 **MTK-WIFI-YES**（s20l/s20p，带无线驱动）→ **Run workflow**。
+4. 也可以不用管：两条工作流都挂了定时，**每周五 00:00（北京时间）自动各编一次**，编完自动发 Release。
+5. 每个版本只保留**最近 1 个** Release：发布完成后会按 `MEDIATEK-WIFI-NO-VIKINGYFY-owrt-*` / `MEDIATEK-WIFI-YES-VIKINGYFY-owrt-*` 前缀，把更早的 Release 连同 tag 一起删掉（数量由 `WRT-CORE.yml` 里的 `WRT_RELEASE_KEEP` 控制，默认 1）。
    - 勾 `TEST` 只输出配置文件、不编固件，可以先用它验证配置能不能解析。
    - `PACKAGE` 可临时追加 `.config` 片段（换行分隔），比如加自己想要的插件。
 4. 首次没缓存约 2–4 小时；之后命中 `staging_dir` 缓存会快不少。
