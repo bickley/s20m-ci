@@ -4,6 +4,9 @@
 name: MTK-WIFI-YES
 
 on:
+  # 每周五 00:00（北京时间）自动编译一次；UTC 周四 16:00
+  schedule:
+    - cron: '0 16 * * 4'
   # 手动编译
   workflow_dispatch:
     inputs:

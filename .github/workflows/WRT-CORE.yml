@@ -327,6 +327,31 @@ jobs:
             内核版本：${{env.WRT_KVER}}
             插件列表：${{env.WRT_LIST}}
 
+      - name: Clean Old Releases
+        if: ${{ !inputs.WRT_TEST }}
+        env:
+          GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          GH_REPO: ${{github.repository}}
+          WRT_RELEASE_PREFIX: ${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{env.WRT_BRANCH}}-
+          WRT_RELEASE_KEEP: '1'
+        run: |
+          set -euo pipefail
+
+          KEEP=${WRT_RELEASE_KEEP:-1}
+          echo "keep latest $KEEP release(s) matching: ${WRT_RELEASE_PREFIX}*"
+
+          gh release list --repo "$GH_REPO" --limit 100 --json tagName,createdAt \
+            --jq ".[] | select(.tagName | startswith(\"$WRT_RELEASE_PREFIX\")) | [.createdAt, .tagName] | @tsv" \
+            | sort -r | tail -n +$((KEEP + 1)) | cut -f2 | while IFS= read -r TAG; do
+                [ -n "$TAG" ] || continue
+                echo "delete release: $TAG"
+                gh release delete "$TAG" --repo "$GH_REPO" --yes --cleanup-tag ||
+                  echo "warning: failed to delete $TAG"
+              done
+
+          echo "releases left:"
+          gh release list --repo "$GH_REPO" --limit 100
+
   cache-rollover:
     name: Roll cache generations
     needs: core
