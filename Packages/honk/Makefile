@@ -10,11 +10,15 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=honk
-PKG_VERSION:=0.1.0-beta.7
+# 注意：apk(v3) 的包版本号里不能出现 '-'，上游 tag 是 v0.1.0-beta.7，
+# 这里写成等价的 0.1.0_beta7，下载文件名单独用 HONK_UPSTREAM_VERSION 拼，
+# 否则打包阶段会报 "package version is invalid"。
+PKG_VERSION:=0.1.0_beta7
 PKG_RELEASE:=1
+HONK_UPSTREAM_VERSION:=0.1.0-beta.7
 
-PKG_SOURCE:=honk-core-v$(PKG_VERSION)-aarch64-unknown-linux-musl-full.tar.gz
-PKG_SOURCE_URL:=https://github.com/daeuniverse/honk/releases/download/v$(PKG_VERSION)
+PKG_SOURCE:=honk-core-v$(HONK_UPSTREAM_VERSION)-aarch64-unknown-linux-musl-full.tar.gz
+PKG_SOURCE_URL:=https://github.com/daeuniverse/honk/releases/download/v$(HONK_UPSTREAM_VERSION)
 PKG_HASH:=27f7ec240766f0147f309dcd46393bb8a20c7661140523a202574d89309e398d
 
 PKG_LICENSE:=GPL-3.0-only
