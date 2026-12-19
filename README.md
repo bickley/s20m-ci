@@ -42,8 +42,9 @@ mediatek-filogic-supergateway_s20m-squashfs-sysupgrade-VIKINGYFY-owrt-WIFI-YES-<
 - 先备份：`sysupgrade -b /tmp/backup-$(date +%F).tar.gz`，再用 scp 拿出来。
 - 从快照版换到这次编的版本，建议先 `sysupgrade -n`（不保留配置）跑通，确认正常再恢复配置；内核换代时保留旧配置容易残留旧默认值。
 - 这次用负包剔掉了 wifi 驱动，机器上不会再有无线射频，LuCI 里 wifi 相关菜单可能还在但为空，属正常。
-- **WIFI-YES 与 WIFI-NO 的区别只有一个**：`MEDIATEK-WIFI-YES` 保留设备默认的 mt76 驱动（固件里带无线，默认 SSID `OWRT`、密码 `12345678`），`MEDIATEK-WIFI-NO` 用负包把 `kmod-mt76*`、`mt7986-wo-firmware` 全剔掉（无射频，跑得更省资源）。刷错版本不会变砖，最多是无线起不来或菜单空缺。
-- 机器本身没有无线硬件（比如只有有线的 S20M 版本）就刷 WIFI-NO；要开热点就刷 WIFI-YES。
+- **两条线只差无线驱动**：`MEDIATEK-WIFI-NO` 用负包把 `kmod-mt76*`、`mt7986-wo-firmware` 剔掉（无射频，省 3MB 左右）；`MEDIATEK-WIFI-YES` 保留，默认 SSID `OWRT`、密码 `12345678`。
+- **s20m 要特别说明**：上游源码本身就把 s20m 定义成无 WIFI 的——`target/linux/mediatek/image/filogic.mk` 里 `Device/supergateway_s20m` 单独加了 `DEVICE_PACKAGES += -kmod-mt76 ...`，`dts/mt7986a-supergateway-s20m.dts` 里 `&wifi` 是 `status = "disabled"`。所以光靠 `.config` 改不出来，`Scripts/Settings.sh` 里加了 `WRT_WIFI == WIFI-YES` 的分支，构建时把这两处还原（删掉那两行负包、`&wifi` 改成 `okay`），s20l/s20p 本来就带无线，不受影响。
+- 但 MT7986 的无线是 SoC 内置 + 板上外置 FEM：如果这台 s20m 的板子压根没贴射频器件，驱动能加载、`iw dev` 也可能什么都没有，那就是硬件没做，不是固件问题。刷错版本不会变砖，最多无线起不来或 LuCI 无线菜单空着。
 
 ## 刷完之后
 
