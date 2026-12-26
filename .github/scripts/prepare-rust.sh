@@ -10,6 +10,22 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 REPORT_DIR="${GITHUB_WORKSPACE:-$PWD}/build-reports"
 mkdir -p "$REPORT_DIR"
 
+# The Rust toolchain moved into the build system itself (openwrt 429ccec264
+# "tools/rust: add Rust host compiler" + package/libs/libstd-rust + include/
+# rust-package.mk) and immortalwrt/packages dropped lang/rust on 2026-12-16
+# (3a9f8b5d "rust: remove the Rust toolchain"). Nothing to pre-seed in that
+# case, and the feed no longer exposes rust-values.mk, so bail out early.
+if [ ! -f "$RUST_MAKEFILE" ] || [ ! -f "$RUST_FEED/rust-values.mk" ]; then
+	if [ -f "$PWD/tools/rust/Makefile" ] || [ -f "$PWD/include/rust-package.mk" ]; then
+		echo "rust/host is provided by the build system (tools/rust); feed lang/rust is gone - skipping" |
+			tee "$REPORT_DIR/rust-toolchain.txt"
+	else
+		echo "no rust feed and no tools/rust in this tree - skipping rust preparation" |
+			tee "$REPORT_DIR/rust-toolchain.txt"
+	fi
+	exit 0
+fi
+
 # Ask the feed for its target triple so CI and OpenWrt use the same mapping.
 RUST_TARGET=$(make --no-print-directory -s -f - TOPDIR="$PWD" ci-rust-target <<'MAKE'
 include $(TOPDIR)/rules.mk
